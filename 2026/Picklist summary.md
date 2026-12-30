@@ -42,11 +42,10 @@ This plan replaces the earlier Picklist prototype.
 
 ## Responsive layout
 
-- Use condensed team cards on small screens.
-- A card shows the team number and optionally the overall score.
+- On laptop/desktop screens, show the four sublists vertically, each full-width with one spreadsheet-style row per team. Rows remain draggable between sublists and use horizontal overflow when their columns exceed the viewport.
+- On small screens, use condensed team cards with the same data and controls.
 - Tapping the card opens a popover/dialog with additional team data and replaces the Team Lookup link behavior on the Picklist page.
 - Alliance-selection controls remain independently usable and do not trigger card expansion.
-- The popover versus inline-expansion choice should be reviewed after the complete card content is implemented.
 
 ## Persistence and database model
 
@@ -54,7 +53,7 @@ Use MySQL as the authoritative shared state. All Picklist queries for the select
 
 ### Tables
 
-- **`picklists`**
+- **`scouting2026_picklists`**
   - `picklist_id`
   - `eventcode`
   - display name
@@ -65,7 +64,7 @@ Use MySQL as the authoritative shared state. All Picklist queries for the select
   - shared lock state
   - source refresh timestamps/status
   - settings JSON
-- **`picklist_teams`**
+- **`scouting2026_picklistteams`**
   - `picklist_id`
   - `eventcode`
   - exact `teamnumber`
@@ -74,7 +73,7 @@ Use MySQL as the authoritative shared state. All Picklist queries for the select
   - watch-list flag
   - alliance-draft selected flag
   - team-row revision
-- **`picklist_operations`**
+- **`scouting2026_picklistops`**
   - `picklist_id`
   - `eventcode`
   - operation ID
@@ -84,17 +83,25 @@ Use MySQL as the authoritative shared state. All Picklist queries for the select
   - operation type
   - JSON change details
 
+### Database status dashboard
+
+- Add one status badge per new Picklist table to [index.php](/Applications/MAMP/htdocs/scouting_web26/2026/index.php:22).
+- Add matching boolean fields such as `picklistsTableExists`, `picklistTeamsTableExists`, and `picklistOperationsTableExists` to `getDBStatus()` in [dbHandler.php](/Applications/MAMP/htdocs/scouting_web26/2026/api/dbHandler.php).
+- Set those fields by attempting `SELECT 1 FROM` each table in the same database-status flow used by the existing Match, Pit, Strategic, TBA, Scout, Alias, Watch, and HopperCap statuses.
+- Add each new status key to [index.php](/Applications/MAMP/htdocs/scouting_web26/2026/index.php:202) and call `setStatusBadge()` so the badge turns green when the table exists and remains warning/red when it does not.
+- Include the new table names in database configuration generation and in the existing `createTables` action.
+
 No separate event, sublist, source-refresh, or settings table is needed for the initial implementation.
 
-The settings JSON on `picklists` contains independent 1P/2P/OT/DNP column visibility, column order, weights, sort, and tie-break settings. JSON is appropriate because the settings are one atomic, seldom queried unit. Store a settings schema version and validate the complete structure before saving.
+The settings JSON on `scouting2026_picklists` contains independent 1P/2P/OT/DNP column visibility, column order, weights, sort, and tie-break settings. JSON is appropriate because the settings are one atomic, seldom queried unit. Store a settings schema version and validate the complete structure before saving.
 
 Use a primary key on `(picklist_id, eventcode, teamnumber)` in `picklist_teams`. Use a unique or validated position for each `(picklist_id, sublist_code)` sequence. Renumber affected sublists in the same transaction as a move or reorder.
 
-Store `is_master` on `picklists`; only one row should be master for an event. This designation reflects verbal team agreement and does not require an application approval process.
+Store `is_master` on `scouting2026_picklists`; only one row should be master for an event. This designation reflects verbal team agreement and does not require an application approval process.
 
 ### Picklist operations
 
-- Create a separate `picklists` row for each alternate and copy the source team's assignments/order and settings JSON.
+- Create a separate `scouting2026_picklists` row for each alternate and copy the source team's assignments/order and settings JSON.
 - Load only the Picklists for the selected event.
 - Persist each edit immediately through a small transaction-backed operation.
 - Increment the Picklist revision and affected team revision.
@@ -118,7 +125,7 @@ The page lock is shared and server-enforced. While locked, reject movement, reor
 - The existing scouting-area password remains in place.
 - Add a second shared passphrase for the Picklist page and every Picklist API endpoint.
 - Store only a server-side verifier outside the web root and never expose the passphrase to client JavaScript.
-- After verification, use a protected session. Use HTTPS, CSRF protection, secure session cookies, failed-attempt rate limiting, and a straightforward passphrase update process.
+- After verification, use a protected session. Use HTTPS, CSRF protection, secure session cookies, failed-attempt rate limiting with a 15-minute cooldown after five failed attempts, and a straightforward passphrase update process.
 - The passphrase is suitable for confidential event use but is not individual authentication. Rotate it per event and when the authorized student/mentor group changes.
 
 ## Persistence and export
@@ -132,6 +139,7 @@ The page lock is shared and server-enforced. While locked, reject movement, reor
 
 ## Open decisions
 
+- A local PHP 8.3 SSE probe returned HTTP 200 with `text/event-stream` and delivered five test events incrementally. This confirms the browser/PHP stream mechanics, but not buffering or worker behavior on GoDaddy.
 - Test SSE on the actual GoDaddy hosting plan. If it supports incremental streaming and browser reconnects without blocking PHP workers, use SSE; otherwise use polling.
 - Confirm whether settings JSON storage is adequate for the first implementation.
 - Confirm the mobile popover/dialog content after the team-card data is finalized.

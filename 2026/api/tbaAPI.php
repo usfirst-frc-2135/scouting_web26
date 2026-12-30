@@ -32,6 +32,10 @@ else if (isset($_GET["getEventMatches"]))
 {
   echo json_encode($tba->getEventMatches($eventCode));
 }
+else if (isset($_GET["getEventRankings"]))
+{
+  echo json_encode($tba->getEventRankings($eventCode));
+}
 else if (isset($_GET["getEventTeamsEx"]))
 {
   echo json_encode($tba->getEventTeamsEx($eventCode));

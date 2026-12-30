@@ -43,6 +43,20 @@ This is stored in the "scouting_web" repo on the team's github at:
 
 https://github.com/usfirst-frc-2135/scouting_web26
 
+## Picklist server setup
+
+Set `PICKLIST_PASSPHRASE_HASH` to the PHP `password_hash()` output for the event's shared Picklist passphrase. Do not place the plain passphrase or verifier hash in a public web directory.
+
+The Picklist API also accepts `PICKLIST_PASSPHRASE_FILE`, pointing to a server-side INI file outside the web root with:
+
+```ini
+passphrase_hash=...
+```
+
+The page and API use protected PHP sessions, CSRF tokens for writes, revision/conflict responses, and three-second revision polling. GoDaddy SSE should not be enabled until incremental delivery is verified against the production hosting plan.
+
+Use the Database Status page's **Create Tables** action to create and repeatably verify `scouting2026_picklists`, `scouting2026_picklistteams`, and `scouting2026_picklistops`. Back up the MySQL database before running the migration or deploying the API.
+
 ## How to make changes to the web site?
 
 While the scouting web database is hosted on the team web site at frc2135.org, it can be difficult to make changes, deploy, and test on a live web server. It is much easier to set up a local web server on the development computer to add features and debug, and then only deploy the scouting web pages once it's ready to release for production use. The team uses the application MAMP (Mac OS, Apache, MySQL, and Perl/Python/PHP) to host a development MySQL server right on the user's computer. With the right settings, the developer has a great deal of control and insight while running the pages that access the database.

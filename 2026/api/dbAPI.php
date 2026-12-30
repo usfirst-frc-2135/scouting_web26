@@ -129,6 +129,33 @@ else if (isset($_POST["createTables"]))
     error_log($e->getMessage());
   }
 
+  try
+  {
+    $db->createPicklistsTable();
+  }
+  catch (Exception $e)
+  {
+    error_log($e->getMessage());
+  }
+
+  try
+  {
+    $db->createPicklistTeamsTable();
+  }
+  catch (Exception $e)
+  {
+    error_log($e->getMessage());
+  }
+
+  try
+  {
+    $db->createPicklistOperationsTable();
+  }
+  catch (Exception $e)
+  {
+    error_log($e->getMessage());
+  }
+
   $stat = $db->getDBStatus();
   echo json_encode($stat);
 }

@@ -302,6 +302,13 @@ class tbaHandler
     return $this->makeDBCachedCall($requestURI);
   }
 
+  ///// Get event rankings from TBA /////
+  public function getEventRankings(string $eventCode): array
+  {
+    $requestURI = "/event/" . $eventCode . "/rankings";
+    return $this->makeDBCachedCall($requestURI);
+  }
+
   /*********** Event Data Operations ***********/
 
   private function teamListToLookup(array $teamList): array

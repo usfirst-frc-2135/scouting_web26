@@ -20,19 +20,22 @@ require 'inc/header.php';
             Database Status
           </div>
           <div class="card-body">
-            <h5>MySQL Server Status: <span id="serverStatus" class="badge bg-warning float-end">Not Connected</span></h5>
-            <h5>Database Status: <span id="databaseStatus" class="badge bg-warning float-end">Not Connected</span></h5>
-            <h5>Pit Table Status: <span id="pitTableStatus" class="badge bg-warning float-end">Not Connected</span></h5>
-            <h5>Match Table Status: <span id="matchTableStatus" class="badge bg-warning float-end">Not Connected</span></h5>
-            <h5>Strategic Table Status: <span id="strategicTableStatus" class="badge bg-warning float-end">Not Connected</span></h5>
-            <h5>TBA Table Status: <span id="TBATableStatus" class="badge bg-warning float-end">Not Connected</span></h5>
-            <h5>Watch Table Status: <span id="watchTableStatus" class="badge bg-warning float-end">Not Connected</span></h5>
-            <h5>Scout Table Status: <span id="scoutTableStatus" class="badge bg-warning float-end">Not Connected</span></h5>
-            <h5>Alias Table Status: <span id="aliasTableStatus" class="badge bg-warning float-end">Not Connected</span></h5>
-            <h5>HopperCap Table Status: <span id="hopperCapTableStatus" class="badge bg-warning float-end">Not Connected</span></h5>
+            <h5>MySQL Server <span id="serverStatus" class="badge bg-warning float-end">Not Connected</span></h5>
+            <h5>MySQL Database <span id="databaseStatus" class="badge bg-warning float-end">Not Connected</span></h5>
+            <h5>Pit Table <span id="pitTableStatus" class="badge bg-warning float-end">Not Connected</span></h5>
+            <h5>Match Table <span id="matchTableStatus" class="badge bg-warning float-end">Not Connected</span></h5>
+            <h5>Strategic Table <span id="strategicTableStatus" class="badge bg-warning float-end">Not Connected</span></h5>
+            <h5>TBA Table <span id="TBATableStatus" class="badge bg-warning float-end">Not Connected</span></h5>
+            <h5>Watch Table <span id="watchTableStatus" class="badge bg-warning float-end">Not Connected</span></h5>
+            <h5>Scout Table <span id="scoutTableStatus" class="badge bg-warning float-end">Not Connected</span></h5>
+            <h5>Alias Table <span id="aliasTableStatus" class="badge bg-warning float-end">Not Connected</span></h5>
+            <h5>Hopper Cap Table <span id="hopperCapTableStatus" class="badge bg-warning float-end">Not Connected</span></h5>
+            <h5>Picklists Table <span id="picklistsTableStatus" class="badge bg-warning float-end">Not Connected</span></h5>
+            <h5>Picklist Teams Table <span id="picklistTeamsTableStatus" class="badge bg-warning float-end">Not Connected</span></h5>
+            <h5>Picklist Ops Table <span id="picklistOperationsTableStatus" class="badge bg-warning float-end">Not Connected</span></h5>
             <hr />
             <h5>MySQL Server: <span id="serverName" class="badge bg-secondary float-end">????</span></h5>
-            <h5>Database: <span id="databaseName" class="badge bg-secondary float-end">????</span></h5>
+            <h5>MySQL Database: <span id="databaseName" class="badge bg-secondary float-end">????</span></h5>
             <h5>Username: <span id="userName" class="badge bg-secondary float-end">????</span></h5>
             <h5>TBA Key: <span id="tbaKey" class="badge bg-secondary float-end">????</span></h5>
             <h5>Event Code: <span id="eventCode" class="badge bg-secondary float-end">????</span></h5>
@@ -210,6 +213,9 @@ require 'inc/header.php';
         setStatusBadge("aliasTableStatus", dbStatus["aliasTableExists"]);
         setStatusBadge("hopperCapTableStatus", dbStatus["hopperCapTableExists"]);
         setStatusBadge("watchTableStatus", dbStatus["watchTableExists"]);
+        setStatusBadge("picklistsTableStatus", dbStatus["picklistsTableExists"]);
+        setStatusBadge("picklistTeamsTableStatus", dbStatus["picklistTeamsTableExists"]);
+        setStatusBadge("picklistOperationsTableStatus", dbStatus["picklistOperationsTableExists"]);
 
         document.getElementById("dataP").checked = dbStatus["useP"];
         document.getElementById("dataQm").checked = dbStatus["useQm"];
@@ -309,6 +315,9 @@ require 'inc/header.php';
       configData["aliastable"] = databaseName + "_alias";
       configData["hoppercaptable"] = databaseName + "_hoppercap";
       configData["watchtable"] = databaseName + "_watch";
+      configData["pickliststable"] = "scouting2026_picklists";
+      configData["picklistteamstable"] = "scouting2026_picklistteams";
+      configData["picklistoperationstable"] = "scouting2026_picklistops";
       configData["writeConfig"] = JSON.stringify(configData);
 
       // Update the status badges after writing the config file and reload the page

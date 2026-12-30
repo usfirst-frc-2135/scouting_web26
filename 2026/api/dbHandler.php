@@ -25,6 +25,9 @@ class dbHandler
     "aliastable",
     "watchtable",
     "hoppercaptable",
+    "pickliststable",
+    "picklistteamstable",
+    "picklistoperationstable",
     "useP",
     "useQm",
     "useSf",
@@ -1014,6 +1017,91 @@ class dbHandler
     }
   }
 
+  // Create Picklist Table
+  public function createPicklistsTable(): void
+  {
+    error_log("Creating Picklists Table");
+    $conn = $this->connectToDB();
+    $dbConfig = $this->readDbConfig();
+    $query = "CREATE TABLE IF NOT EXISTS " . $dbConfig["db"] . "." . $dbConfig["pickliststable"] .
+      " (
+        picklist_id VARCHAR(36) NOT NULL PRIMARY KEY,
+        eventcode VARCHAR(10) NOT NULL,
+        display_name VARCHAR(100) NOT NULL,
+        creator_username_tag VARCHAR(50) NOT NULL,
+        is_master TINYINT UNSIGNED NOT NULL DEFAULT 0,
+        settings_schema_version INT UNSIGNED NOT NULL DEFAULT 1,
+        settings_json JSON NOT NULL,
+        revision INT UNSIGNED NOT NULL DEFAULT 0,
+        is_locked TINYINT UNSIGNED NOT NULL DEFAULT 0,
+        archived_at DATETIME NULL,
+        scouting_last_refresh DATETIME NULL,
+        tba_last_refresh DATETIME NULL,
+        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        INDEX (eventcode, is_master),
+        INDEX (eventcode, updated_at)
+      )";
+    $statement = $conn->prepare($query);
+    if (!$statement->execute())
+    {
+      throw new Exception("createPicklistsTable Error: CREATE TABLE " . $dbConfig["pickliststable"] . " query failed.");
+    }
+  }
+
+  // Create Picklist Teams Table
+  public function createPicklistTeamsTable(): void
+  {
+    error_log("Creating Picklist Teams Table");
+    $conn = $this->connectToDB();
+    $dbConfig = $this->readDbConfig();
+    $query = "CREATE TABLE IF NOT EXISTS " . $dbConfig["db"] . "." . $dbConfig["picklistteamstable"] .
+      " (
+        picklist_id VARCHAR(36) NOT NULL,
+        eventcode VARCHAR(10) NOT NULL,
+        teamnumber VARCHAR(10) NOT NULL,
+        sublist_code VARCHAR(10) NOT NULL,
+        position INT UNSIGNED NOT NULL,
+        watch_list TINYINT UNSIGNED NOT NULL DEFAULT 0,
+        alliance_selected TINYINT UNSIGNED NOT NULL DEFAULT 0,
+        team_revision INT UNSIGNED NOT NULL DEFAULT 0,
+        PRIMARY KEY (picklist_id, eventcode, teamnumber),
+        INDEX (eventcode, sublist_code, position),
+        UNIQUE INDEX (picklist_id, sublist_code, position)
+      )";
+    $statement = $conn->prepare($query);
+    if (!$statement->execute())
+    {
+      throw new Exception("createPicklistTeamsTable Error: CREATE TABLE " . $dbConfig["picklistteamstable"] . " query failed.");
+    }
+  }
+
+  // Create Picklist Operations Table
+  public function createPicklistOperationsTable(): void
+  {
+    error_log("Creating Picklist Operations Table");
+    $conn = $this->connectToDB();
+    $dbConfig = $this->readDbConfig();
+    $query = "CREATE TABLE IF NOT EXISTS " . $dbConfig["db"] . "." . $dbConfig["picklistoperationstable"] .
+      " (
+        operation_id VARCHAR(36) NOT NULL PRIMARY KEY,
+        picklist_id VARCHAR(36) NOT NULL,
+        eventcode VARCHAR(10) NOT NULL,
+        revision INT UNSIGNED NOT NULL,
+        username_tag VARCHAR(50) NOT NULL,
+        operation_type VARCHAR(50) NOT NULL,
+        change_details JSON NOT NULL,
+        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        INDEX (picklist_id, revision),
+        INDEX (eventcode, created_at)
+      )";
+    $statement = $conn->prepare($query);
+    if (!$statement->execute())
+    {
+      throw new Exception("createPicklistOperationsTable Error: CREATE TABLE " . $dbConfig["picklistoperationstable"] . " query failed.");
+    }
+  }
+
   ////////////////////////////////////////////////////////
   ////////////////////// Database Config /////////////////
   ////////////////////////////////////////////////////////
@@ -1049,6 +1137,19 @@ class dbHandler
       if (!isset($ini_arr[$key]))
       {
         $ini_arr[$key] = "";
+      }
+
+      if ($key === "pickliststable" && $ini_arr[$key] === "")
+      {
+        $ini_arr[$key] = "scouting2026_picklists";
+      }
+      if ($key === "picklistteamstable" && $ini_arr[$key] === "")
+      {
+        $ini_arr[$key] = "scouting2026_picklistteams";
+      }
+      if ($key === "picklistoperationstable" && $ini_arr[$key] === "")
+      {
+        $ini_arr[$key] = "scouting2026_picklistops";
       }
 
       # Specific checking for match filters
@@ -1122,6 +1223,9 @@ class dbHandler
     $dbStatus["aliasTableExists"] = false;
     $dbStatus["watchTableExists"] = false;
     $dbStatus["hopperCapTableExists"] = false;
+    $dbStatus["picklistsTableExists"] = false;
+    $dbStatus["picklistTeamsTableExists"] = false;
+    $dbStatus["picklistOperationsTableExists"] = false;
     $dbStatus["useP"] = $dbConfig["useP"];
     $dbStatus["useQm"] = $dbConfig["useQm"];
     $dbStatus["useSf"] = $dbConfig["useSf"];
@@ -1277,6 +1381,48 @@ class dbHandler
           catch (PDOException $e)
           {
             error_log("dbHandler: getDBStatus: watch table missing! - " . $e->getMessage());
+          }
+
+          // Picklists table Connection
+          try
+          {
+            $dsn = "mysql:host=" . $dbConfig["server"] . ";dbname=" . $dbConfig["db"] . ";charset=" . $this->charset;
+            $conn = new PDO($dsn, $dbConfig["username"], $dbConfig["password"]);
+            $conn->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+            $conn->query('SELECT 1 FROM ' . $dbConfig["pickliststable"] . ' LIMIT 1');
+            $dbStatus["picklistsTableExists"] = true;
+          }
+          catch (PDOException $e)
+          {
+            error_log("dbHandler: getDBStatus: picklists table missing! - " . $e->getMessage());
+          }
+
+          // Picklist teams table Connection
+          try
+          {
+            $dsn = "mysql:host=" . $dbConfig["server"] . ";dbname=" . $dbConfig["db"] . ";charset=" . $this->charset;
+            $conn = new PDO($dsn, $dbConfig["username"], $dbConfig["password"]);
+            $conn->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+            $conn->query('SELECT 1 FROM ' . $dbConfig["picklistteamstable"] . ' LIMIT 1');
+            $dbStatus["picklistTeamsTableExists"] = true;
+          }
+          catch (PDOException $e)
+          {
+            error_log("dbHandler: getDBStatus: picklist teams table missing! - " . $e->getMessage());
+          }
+
+          // Picklist operations table Connection
+          try
+          {
+            $dsn = "mysql:host=" . $dbConfig["server"] . ";dbname=" . $dbConfig["db"] . ";charset=" . $this->charset;
+            $conn = new PDO($dsn, $dbConfig["username"], $dbConfig["password"]);
+            $conn->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+            $conn->query('SELECT 1 FROM ' . $dbConfig["picklistoperationstable"] . ' LIMIT 1');
+            $dbStatus["picklistOperationsTableExists"] = true;
+          }
+          catch (PDOException $e)
+          {
+            error_log("dbHandler: getDBStatus: picklist operations table missing! - " . $e->getMessage());
           }
         }
       }
